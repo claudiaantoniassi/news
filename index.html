@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Portal News Global - Funcional</title>
+    <style>
+        body { font-family: sans-serif; background: #121212; color: white; padding: 20px; }
+        .controles { background: #1e1e1e; padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 30px; }
+        select { padding: 10px; border-radius: 5px; background: #333; color: white; border: 1px solid #007bff; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: #252525; border-radius: 12px; overflow: hidden; border: 1px solid #333; }
+        .card img { width: 100%; height: 180px; object-fit: cover; }
+        .card-content { padding: 15px; }
+        .btn-ler { color: #007bff; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="controles">
+        <h2>🌍 Selecione o País</h2>
+        <select id="paises" onchange="mudarPais(this.value)">
+            <option value="br">Brasil 🇧🇷</option>
+            <option value="us">Estados Unidos 🇺🇸</option>
+            <option value="pt">Portugal 🇵🇹</option>
+            <option value="jp">Japão 🇯🇵</option>
+        </select>
+    </div>
+
+    <div id="feed" class="grid"></div>
+
+    <script>
+        // Use a chave da GNews aqui para funcionar online de graça
+        const MINHA_CHAVE = 'b5d109d59aab0735804e70e5bee27252'; 
+
+        async function buscarNoticias(codigoPais) {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = "<p>Buscando notícias reais...</p>";
+
+            // A URL da GNews é um pouco diferente, mas o JS trata igual
+            const url = `https://gnews.io/api/v4/top-headlines?category=general&lang=${codigoPais == 'us' ? 'en' : 'pt'}&country=${codigoPais}&apikey=${MINHA_CHAVE}`;
+
+            try {
+                const resposta = await fetch(url);
+                const dados = await resposta.json();
+                
+                if(dados.articles) {
+                    exibirNoticias(dados.articles);
+                } else {
+                    feed.innerHTML = "<p>Limite da API atingido ou chave inválida.</p>";
+                }
+            } catch (erro) {
+                feed.innerHTML = "<p>Erro de conexão. Tente novamente.</p>";
+            }
+        }
+
+        function exibirNoticias(artigos) {
+            const feed = document.getElementById('feed');
+            feed.innerHTML = '';
+            artigos.forEach(art => {
+                feed.innerHTML += `
+                    <div class="card">
+                        <img src="${art.image || 'https://via.placeholder.com/400x200'}" alt="capa">
+                        <div class="card-content">
+                            <h3>${art.title}</h3>
+                            <a href="${art.url}" target="_blank" class="btn-ler">Ler notícia original →</a>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function mudarPais(codigo) {
+            localStorage.setItem('pais_preferido', codigo);
+            buscarNoticias(codigo);
+        }
+
+        window.onload = () => {
+            const paisSalvo = localStorage.getItem('pais_preferido') || 'br';
+            document.getElementById('paises').value = paisSalvo;
+            buscarNoticias(paisSalvo);
+        };
+    </script>
+</body>
+</html>
